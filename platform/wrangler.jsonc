@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ags-homework-hub",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-11-01",
+  // The React app is served as static assets; only /api/* runs the Worker.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ags-homework", "database_id": "47ac2ea1-28ae-4853-a53e-97895ce4610f", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "ags-homework-files" }
+  ],
+  "vars": {
+    // School day boundaries for the overview (Saudi time, UTC+3).
+    "SCHOOL_TZ_OFFSET_MIN": "180",
+    // Password hashing rounds: sized for the Workers free plan; raise to 100000 on a paid plan.
+    "PBKDF2_ITERATIONS": "20000"
+  },
+  "observability": { "enabled": true }
+}
