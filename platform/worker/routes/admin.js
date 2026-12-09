@@ -40,7 +40,8 @@ r.get('/overview', async (c) => {
     env.DB.prepare('SELECT code, grade FROM classes ORDER BY grade, code').all(),
   ]);
   const notified = new Set((await env.DB.prepare("SELECT about_user_id FROM notices WHERE kind = 'followup' AND dismissed_at IS NULL").all()).results.map((x) => x.about_user_id));
-  const days = [0, 1, 2, 3, 4].map((i) => ws + i * DAY);
+  // Midday school time, so the labels show the right date whatever the viewer's time zone.
+  const days = [0, 1, 2, 3, 4].map((i) => ws + i * DAY + DAY / 2);
   const grid = {};
   load.results.forEach((x) => {
     const i = localDay(x.due_at, off) - localDay(ws, off);

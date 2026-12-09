@@ -1603,9 +1603,10 @@ function AnnotatedPage({ src, annotations = [], editable = false, tool = 'pen', 
     return () => ro?.disconnect();
   }, [src]);
   const redraw = useCallback(() => {
-    const c = canRef.current; if (!c || !size.w) return;
+    const c = canRef.current; if (!c || !size.w || !size.h) return;
     const dpr = window.devicePixelRatio || 1;
-    if (c.width !== Math.round(size.w * dpr)) { c.width = Math.round(size.w * dpr); c.height = Math.round(size.h * dpr); }
+    const cw = Math.round(size.w * dpr); const ch = Math.round(size.h * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size.w, size.h);
     drawAnnotations(ctx, live.current ? [...annotations, live.current] : annotations, size.w, size.h);
   }, [annotations, size]);
