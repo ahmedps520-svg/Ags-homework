@@ -3,18 +3,21 @@
   "name": "ags-homework-hub",
   "main": "worker/index.js",
   "compatibility_date": "2025-11-01",
-  // The React app is served as static assets; only /api/* runs the Worker.
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
+  // Live at https://ags-homework-hub.ags-homework.workers.dev ; no separate preview addresses.
+  "workers_dev": true,
+  "preview_urls": false,
+  // The web app is bundled into the Worker (npm run build → worker/static.generated.js) and served by worker/static.js.
   "d1_databases": [
-    { "binding": "DB", "database_name": "ags-homework", "database_id": "47ac2ea1-28ae-4853-a53e-97895ce4610f", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "ags-homework", "database_id": "47ac2ea1-28ae-4853-a53e-97895ce4610f", "migrations_dir": "migrations" },
+    // Photos and worksheets, while R2 is off (free, no card; 500 MB per database). See worker/storage.js.
+    { "binding": "FILES_DB", "database_name": "ags-homework-files", "database_id": "be2a6ecc-eef7-42ea-b6a7-c677fea0b9e6", "migrations_dir": "migrations-files" }
   ],
-  "r2_buckets": [
-    { "binding": "FILES", "bucket_name": "ags-homework-files" }
-  ],
+  // To move files to R2 (free up to 10 GB; Cloudflare asks for a card to turn R2 on):
+  //   1. Turn on R2 in the Cloudflare dashboard.  2. npx wrangler r2 bucket create ags-homework-files
+  //   3. Uncomment the lines below and deploy. New files go to R2; older ones are still read from FILES_DB.
+  // "r2_buckets": [
+  //   { "binding": "FILES", "bucket_name": "ags-homework-files" }
+  // ],
   "vars": {
     // School day boundaries for the overview (Saudi time, UTC+3).
     "SCHOOL_TZ_OFFSET_MIN": "180",

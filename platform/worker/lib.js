@@ -29,7 +29,11 @@ export function safeEqual(a, b) {
  *   people must replace them at first sign-in.
  * Hashes record their own settings, so raising PBKDF2_ITERATIONS later upgrades each password at its next sign-in.
  */
-export const passwordOpts = (env) => ({ pepper: env.PASSWORD_PEPPER || '', iterations: Number(env.PBKDF2_ITERATIONS || 20000) });
+// Every password hash mixes in the PASSWORD_PEPPER secret; refuse to work without it.
+export const passwordOpts = (env) => {
+  if (!env.PASSWORD_PEPPER || env.PASSWORD_PEPPER.length < 16) throw new HttpError(503, 'not_configured');
+  return { pepper: env.PASSWORD_PEPPER, iterations: Number(env.PBKDF2_ITERATIONS || 20000) };
+};
 
 const hmacKeys = new Map();
 async function hmac(secret, text) {

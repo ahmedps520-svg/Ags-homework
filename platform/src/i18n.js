@@ -482,6 +482,7 @@ Object.assign(T, {
   'x.noClassesBody': ['Add students and teachers with their class codes, and the classes appear here.', 'أضف الطلاب والمعلّمين مع رموز شُعبهم، وستظهر الشُّعب هنا.'],
 
   // server errors
+  'err.not_configured': ['The platform isn’t fully set up yet. Please contact whoever installed it.', 'لم يكتمل إعداد المنصة بعد. يُرجى التواصل مع من ثبّتها.'],
   'err.server_error': ['Something went wrong. Please try again.', 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.'],
   'err.network': ['Can’t reach the server. Check your internet connection.', 'تعذّر الاتصال بالخادم. تحقّق من اتصال الإنترنت.'],
   'err.unauthorized': ['Please sign in again.', 'يُرجى تسجيل الدخول مرة أخرى.'],
@@ -511,7 +512,7 @@ Object.assign(T, {
   'err.no_file': ['Choose a file first.', 'اختر ملفًا أولًا.'],
   'err.invalid_upload': ['That file couldn’t be uploaded. Try again.', 'تعذّر رفع هذا الملف. حاول مرة أخرى.'],
   'err.bad_purpose': ['That file couldn’t be uploaded. Try again.', 'تعذّر رفع هذا الملف. حاول مرة أخرى.'],
-  'err.file_too_large': ['That file is too big. Photos up to 10 MB, other files up to 20 MB.', 'الملف كبير جدًا: الصور حتى ١٠ ميغابايت، والملفات الأخرى حتى ٢٠ ميغابايت.'],
+  'err.file_too_large': ['That file is too big. The limit is {detail} MB.', 'الملف كبير جدًا. الحد الأقصى {detail} ميغابايت.'],
   'err.file_type_not_allowed': ['That kind of file can’t be added here.', 'لا يمكن إضافة هذا النوع من الملفات هنا.'],
   'err.unknown_file': ['One of the files is missing. Please add it again.', 'أحد الملفات مفقود. يُرجى إضافته مرة أخرى.'],
   'err.in_use': ['This file is already part of homework and can’t be deleted.', 'هذا الملف مستخدم في واجب ولا يمكن حذفه.'],

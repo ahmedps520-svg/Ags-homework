@@ -7,6 +7,8 @@ import {
   HttpError, bad, forbidden, notFound, body, audit, publicUser, loginAllowed, loginFailed, loginSucceeded,
 } from './lib.js';
 import { stageOfGrade } from '../shared/domain.js';
+import { putFile, getFile, deleteFile, storageMode, D1_MAX_BYTES } from './storage.js';
+import { serveStatic } from './static.js';
 import student from './routes/student.js';
 import teacher from './routes/teacher.js';
 import admin from './routes/admin.js';
@@ -74,7 +76,7 @@ async function userContext(env, u) {
 /* ---------- first-run setup: creates the first admin, protected by the SETUP_TOKEN secret ---------- */
 app.get('/api/setup', async (c) => {
   const admin1 = await c.env.DB.prepare("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").first();
-  return c.json({ needed: !admin1, configured: !!c.env.SETUP_TOKEN });
+  return c.json({ needed: !admin1, configured: !!c.env.SETUP_TOKEN && (c.env.PASSWORD_PEPPER || '').length >= 16 });
 });
 app.post('/api/setup', async (c) => {
   const data = await body(c, z.object({
@@ -169,7 +171,8 @@ app.post('/api/files', async (c) => {
   if (!['page', 'file', 'attachment'].includes(purpose)) throw bad('bad_purpose');
   const type = (file.type || '').toLowerCase();
   if (!(purpose === 'page' ? PAGE_TYPES : FILE_TYPES).includes(type)) throw bad('file_type_not_allowed');
-  if (file.size > MAX_BYTES[purpose]) throw bad('file_too_large');
+  const limit = storageMode(c.env) === 'd1' ? Math.min(MAX_BYTES[purpose], D1_MAX_BYTES) : MAX_BYTES[purpose];
+  if (file.size > limit) throw bad('file_too_large', String(Math.round(limit / 1024 / 1024)));
   if (purpose === 'attachment') {
     if (u.role !== 'teacher') throw forbidden();
   } else {
@@ -180,7 +183,7 @@ app.post('/api/files', async (c) => {
   const id = uuid();
   const key = purpose === 'attachment' ? `attachments/${u.id}/${id}` : `work/${assignmentId}/${u.id}/${id}`;
   const name = String(file.name || 'file').replace(/[\r\n"\\/]/g, '_').slice(0, 120);
-  await c.env.FILES.put(key, file.stream(), { httpMetadata: { contentType: type } });
+  await putFile(c.env, key, file, type);
   await c.env.DB.prepare('INSERT INTO files (id, owner_id, assignment_id, purpose, r2_key, name, content_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(id, u.id, purpose === 'attachment' ? null : assignmentId, purpose, key, name, type, file.size, now()).run();
   return c.json({ id, name, size: file.size, type });
@@ -198,10 +201,10 @@ app.get('/api/files/:id', async (c) => {
   const u = c.get('user'); if (!u) throw new HttpError(401, 'unauthorized');
   const f = await c.env.DB.prepare('SELECT * FROM files WHERE id = ?').bind(c.req.param('id')).first();
   if (!f || !(await canReadFile(c.env, u, f))) throw notFound();
-  const obj = await c.env.FILES.get(f.r2_key);
-  if (!obj) throw notFound();
+  const fileBody = await getFile(c.env, f.r2_key);
+  if (!fileBody) throw notFound();
   const inline = f.content_type.startsWith('image/') || f.content_type === 'application/pdf';
-  return new Response(obj.body, {
+  return new Response(fileBody, {
     headers: {
       'Content-Type': f.content_type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${f.name}"`, 'Content-Security-Policy': "default-src 'none'; sandbox",
@@ -217,7 +220,7 @@ app.delete('/api/files/:id', async (c) => {
     const sub = await c.env.DB.prepare('SELECT status FROM submissions WHERE assignment_id = ? AND student_id = ?').bind(f.assignment_id, u.id).first();
     if (sub && sub.status !== 'draft') throw forbidden('already_handed_in');
   } else if (f.assignment_id) throw forbidden('in_use');
-  await c.env.FILES.delete(f.r2_key);
+  await deleteFile(c.env, f.r2_key);
   await c.env.DB.prepare('DELETE FROM files WHERE id = ?').bind(f.id).run();
   return c.json({ ok: true });
 });
@@ -226,5 +229,6 @@ app.route('/api/student', student);
 app.route('/api/teacher', teacher);
 app.route('/api/admin', admin);
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+app.get('*', (c) => serveStatic(c.req.raw));
 
 export default { fetch: app.fetch };
